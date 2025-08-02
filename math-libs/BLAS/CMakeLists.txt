@@ -132,43 +132,43 @@ if(_enable_rocRoller)
     rocRoller
   )
 endif()
-
-therock_cmake_subproject_declare(hipBLASLt
-  EXTERNAL_SOURCE_DIR "${_hipblaslt_source_dir}"
-  BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/hipBLASLt"
-  BACKGROUND_BUILD
-  CMAKE_LISTS_RELPATH "next-cmake"
-  CMAKE_ARGS
-    -DHIP_PLATFORM=amd
-    -DHIPBLASLT_ENABLE_BLIS=OFF  # TODO: Evaluate
-    -DBUILD_TESTING=${THEROCK_BUILD_TESTING}
-    -DHIPBLASLT_BUILD_TESTING=${THEROCK_BUILD_TESTING}
-    -DHIPBLASLT_ENABLE_ROCROLLER=${_enable_rocRoller}
-  CMAKE_INCLUDES
-    therock_explicit_finders.cmake
-  COMPILER_TOOLCHAIN
-    amd-hip
-  BUILD_DEPS
-    hipBLAS-common
-    rocm-cmake
-    therock-googletest
-    therock-msgpack-cxx
-    ${hipBLASLt_rocRoller_build_deps}
-  RUNTIME_DEPS
-    hip-clr
-    therock-host-blas
-    ${hipBLASLt_rocRoller_runtime_deps}
-    ${hipBLASLt_optional_deps}
-    ${optional_profiler_deps}
-)
-therock_cmake_subproject_glob_c_sources(hipBLASLt
-SUBDIRS
-    .
-)
-therock_cmake_subproject_provide_package(hipBLASLt hipblaslt lib/cmake/hipblaslt)
-therock_cmake_subproject_activate(hipBLASLt)
-list(APPEND _blas_subproject_names hipBLASLt)
-
+if(THEROCK_ENABLE_HIPBLASLT)
+  therock_cmake_subproject_declare(hipBLASLt
+    EXTERNAL_SOURCE_DIR "${_hipblaslt_source_dir}"
+    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/hipBLASLt"
+    BACKGROUND_BUILD
+    CMAKE_LISTS_RELPATH "next-cmake"
+    CMAKE_ARGS
+      -DHIP_PLATFORM=amd
+      -DHIPBLASLT_ENABLE_BLIS=OFF  # TODO: Evaluate
+      -DBUILD_TESTING=${THEROCK_BUILD_TESTING}
+      -DHIPBLASLT_BUILD_TESTING=${THEROCK_BUILD_TESTING}
+      -DHIPBLASLT_ENABLE_ROCROLLER=${_enable_rocRoller}
+    CMAKE_INCLUDES
+      therock_explicit_finders.cmake
+    COMPILER_TOOLCHAIN
+      amd-hip
+    BUILD_DEPS
+      hipBLAS-common
+      rocm-cmake
+      therock-googletest
+      therock-msgpack-cxx
+      ${hipBLASLt_rocRoller_build_deps}
+    RUNTIME_DEPS
+      hip-clr
+      therock-host-blas
+      ${hipBLASLt_rocRoller_runtime_deps}
+      ${hipBLASLt_optional_deps}
+      ${optional_profiler_deps}
+  )
+  therock_cmake_subproject_glob_c_sources(hipBLASLt
+  SUBDIRS
+      .
+  )
+  therock_cmake_subproject_provide_package(hipBLASLt hipblaslt lib/cmake/hipblaslt)
+  therock_cmake_subproject_activate(hipBLASLt)
+  list(APPEND _blas_subproject_names hipBLASLt)
+endif()
 
 ##############################################################################
 # rocBLAS
@@ -190,6 +190,13 @@ elseif(THEROCK_BUILD_TESTING)
   list(APPEND rocBLAS_optional_runtime_deps therock-host-blas)
 endif()
 
+if(THEROCK_ENABLE_HIPBLASLT)
+  list(APPEND rocBLAS_optional_runtime_deps hipBLASLt)
+else()
+  # therock-host-blas needed for cblas/openblas, which hipBLASLt would add otherwise.
+  list(APPEND rocBLAS_optional_runtime_deps therock-host-blas)
+endif()
+
 therock_cmake_subproject_declare(rocBLAS
   EXTERNAL_SOURCE_DIR "${_rocblas_source_dir}"
   BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/rocBLAS"
@@ -199,7 +206,7 @@ therock_cmake_subproject_declare(rocBLAS
     -DROCM_PATH=
     -DROCM_DIR=
     -DBUILD_WITH_TENSILE=ON
-    -DBUILD_WITH_HIPBLASLT=ON
+    -DBUILD_WITH_HIPBLASLT=${THEROCK_ENABLE_HIPBLASLT}
     # TODO: With `Tensile_TEST_LOCAL_PATH` set, the resulting build path is ${Tensile_TEST_LOCAL_PATH}/build.
     "-DTensile_TEST_LOCAL_PATH=${_tensile_source_dir}"
     # Since using a local Tensile vs fetched, unset TENSILE_VERSION to avoid
@@ -219,7 +226,6 @@ therock_cmake_subproject_declare(rocBLAS
     therock-msgpack-cxx
   RUNTIME_DEPS
     hip-clr
-    hipBLASLt
     ${rocBLAS_optional_runtime_deps}
     ${optional_profiler_deps}
 )

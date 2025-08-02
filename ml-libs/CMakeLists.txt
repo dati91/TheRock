@@ -75,6 +75,9 @@ if(THEROCK_ENABLE_MIOPEN)
   if(THEROCK_MIOPEN_USE_COMPOSABLE_KERNEL)
     list(APPEND optional_miopen_build_deps composable_kernel)
   endif()
+  if(THEROCK_ENABLE_HIPBLASLT)
+    list(APPEND optional_miopen_build_deps hipBLASLt)
+  endif()
 
   if(MSVC)
     # HACK, see https://github.com/ROCm/TheRock/issues/525.
@@ -102,6 +105,7 @@ if(THEROCK_ENABLE_MIOPEN)
       -DROCM_DIR=
       "-DBUILD_TESTING=${THEROCK_BUILD_TESTING}"
       "-DMIOPEN_USE_COMPOSABLEKERNEL=${THEROCK_MIOPEN_USE_COMPOSABLE_KERNEL}"
+      -DMIOPEN_USE_HIPBLASLT=${THEROCK_ENABLE_HIPBLASLT}
       -DMIOPEN_USE_MLIR=OFF # TODO: enable
       -DMIOPEN_BUILD_DRIVER=ON
       -DMIOPEN_TEST_DISCRETE=OFF
@@ -123,7 +127,6 @@ if(THEROCK_ENABLE_MIOPEN)
       hipBLAS-common
       hip-clr
       hipBLAS
-      hipBLASLt
       rocm-half
       rocBLAS
       rocRAND
